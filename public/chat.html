@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat Room - Private Chat Beta</title>
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(145deg, #0b0e14 0%, #1a1f2c 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .chat-wrapper {
+            background: white;
+            border-radius: 24px;
+            display: flex;
+            flex-direction: column;
+            height: 85vh;
+            max-width: 800px;
+            width: 100%;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .chat-header {
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            color: white;
+            padding: 20px 24px;
+            border-radius: 24px 24px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .room-info h2 {
+            font-size: 18px;
+            margin-bottom: 4px;
+        }
+
+        .user-badge {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .time-info {
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .exit-btn {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 8px 16px;
+            border-radius: 40px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .exit-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .message-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f8fafc;
+        }
+
+        .messages {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .message {
+            background: white;
+            padding: 12px 16px;
+            border-radius: 16px;
+            max-width: 80%;
+            align-self: flex-start;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .own-message {
+            background: #667eea;
+            color: white;
+            align-self: flex-end;
+        }
+
+        .own-message .username {
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        .message-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 4px;
+            font-size: 12px;
+        }
+
+        .username {
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .time {
+            color: #a0aec0;
+            font-size: 11px;
+        }
+
+        .own-message .time {
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .message-text {
+            word-break: break-word;
+            line-height: 1.5;
+        }
+
+        .system-message {
+            text-align: center;
+            color: #718096;
+            font-size: 12px;
+            margin: 8px 0;
+            background: #edf2f7;
+            padding: 8px;
+            border-radius: 20px;
+            align-self: center;
+        }
+
+        .file-attachment img {
+            max-width: 200px;
+            max-height: 200px;
+            border-radius: 8px;
+            margin-top: 8px;
+            cursor: pointer;
+        }
+
+        .file-attachment video {
+            max-width: 250px;
+            max-height: 200px;
+            border-radius: 8px;
+            margin-top: 8px;
+        }
+
+        .file-attachment a {
+            color: #667eea;
+            text-decoration: none;
+            display: block;
+            margin-top: 4px;
+        }
+
+        .own-message .file-attachment a {
+            color: white;
+        }
+
+        .input-area {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #e2e8f0;
+            border-radius: 0 0 24px 24px;
+        }
+
+        .emoticon-bar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+
+        .emoji-btn {
+            background: none;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 8px;
+        }
+
+        .emoji-btn:hover {
+            background: #edf2f7;
+        }
+
+        .message-form {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .attach-btn {
+            background: #edf2f7;
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 22px;
+            transition: all 0.2s;
+            border: none;
+        }
+
+        .attach-btn:hover {
+            background: #cbd5e1;
+            transform: scale(1.05);
+        }
+
+        #messageInput {
+            flex: 1;
+            min-width: 200px;
+            padding: 14px 18px;
+            border: 2px solid #e2e8f0;
+            border-radius: 30px;
+            font-size: 15px;
+            transition: all 0.2s;
+        }
+
+        #messageInput:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .send-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            border-radius: 30px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .send-btn:hover {
+            background: #5a67d8;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        /* MODAL */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background: white;
+            padding: 32px;
+            border-radius: 24px;
+            max-width: 600px;
+            width: 90%;
+            animation: modalPop 0.3s ease;
+        }
+
+        @keyframes modalPop {
+            from { transform: scale(0.9); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .modal-content h3 {
+            color: #1a1f2c;
+            margin-bottom: 16px;
+            font-size: 24px;
+        }
+
+        .permission-detail {
+            background: #f7fafc;
+            padding: 20px;
+            border-radius: 16px;
+            margin: 20px 0;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .permission-detail span {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #2d3748;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 12px;
+            flex: 2;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-secondary {
+            background: #e2e8f0;
+            color: #4a5568;
+            border: none;
+            padding: 14px;
+            border-radius: 12px;
+            flex: 1;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-secondary:hover {
+            background: #cbd5e1;
+        }
+
+        .small {
+            font-size: 12px;
+            color: #a0aec0;
+            margin-top: 16px;
+            text-align: center;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Camera Modal dengan 2 Pilihan */
+        #cameraModal .modal-content {
+            background: #1a202c;
+            color: white;
+        }
+
+        #cameraPreview {
+            width: 100%;
+            border-radius: 12px;
+            background: #000;
+            margin: 20px 0;
+            max-height: 400px;
+            object-fit: cover;
+        }
+
+        .camera-controls {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .btn-photo {
+            background: #48bb78;
+            color: white;
+            border: none;
+            padding: 14px 24px;
+            border-radius: 30px;
+            font-weight: bold;
+            cursor: pointer;
+            flex: 1;
+            min-width: 120px;
+            font-size: 16px;
+            transition: all 0.2s;
+        }
+
+        .btn-photo:hover {
+            background: #38a169;
+            transform: scale(1.05);
+        }
+
+        .btn-video {
+            background: #e53e3e;
+            color: white;
+            border: none;
+            padding: 14px 24px;
+            border-radius: 30px;
+            font-weight: bold;
+            cursor: pointer;
+            flex: 1;
+            min-width: 120px;
+            font-size: 16px;
+            transition: all 0.2s;
+        }
+
+        .btn-video:hover {
+            background: #c53030;
+            transform: scale(1.05);
+        }
+
+        .btn-stop {
+            background: #718096;
+            color: white;
+            border: none;
+            padding: 14px 24px;
+            border-radius: 30px;
+            font-weight: bold;
+            cursor: pointer;
+            flex: 1;
+            min-width: 120px;
+            font-size: 16px;
+            display: none;
+        }
+
+        .btn-close {
+            background: #4a5568;
+            color: white;
+            border: none;
+            padding: 14px 24px;
+            border-radius: 30px;
+            font-weight: bold;
+            cursor: pointer;
+            flex: 1;
+            min-width: 120px;
+            font-size: 16px;
+        }
+
+        #recordingStatus {
+            text-align: center;
+            margin-top: 16px;
+            color: #fbbf24;
+            font-weight: bold;
+            font-size: 18px;
+            animation: blink 1s infinite;
+            display: none;
+        }
+
+        @keyframes blink {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .mode-indicator {
+            text-align: center;
+            margin-bottom: 10px;
+            color: #a0aec0;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-wrapper">
+        <!-- HEADER -->
+        <div class="chat-header">
+            <div class="room-info">
+                <h2>Room <span id="roomDisplay">A-000</span></h2>
+                <span id="userDisplay" class="user-badge"></span>
+            </div>
+            <div class="header-actions">
+                <span id="liveClock" class="time-info">14:58</span>
+                <button id="exitChatBtn" class="exit-btn">🚪 Keluar</button>
+            </div>
+        </div>
+
+        <!-- MESSAGES -->
+        <div id="messageContainer" class="message-container">
+            <div id="messages" class="messages"></div>
+        </div>
+
+        <!-- INPUT AREA -->
+        <div class="input-area">
+            <div class="emoticon-bar">
+                <button class="emoji-btn" onclick="addEmoji('😊')">😊</button>
+                <button class="emoji-btn" onclick="addEmoji('😂')">😂</button>
+                <button class="emoji-btn" onclick="addEmoji('😍')">😍</button>
+                <button class="emoji-btn" onclick="addEmoji('👍')">👍</button>
+                <button class="emoji-btn" onclick="addEmoji('🎉')">🎉</button>
+                <button class="emoji-btn" onclick="addEmoji('😢')">😢</button>
+                <button class="emoji-btn" onclick="addEmoji('😡')">😡</button>
+                <button class="emoji-btn" onclick="addEmoji('👋')">👋</button>
+            </div>
+            
+            <div class="message-form">
+                <!-- UPLOAD FILE BIASA -->
+                <label for="fileInput" class="attach-btn" title="Upload file">📎</label>
+                <input type="file" id="fileInput" accept="image/*,video/*,.pdf,.doc,.txt" hidden>
+                
+                <!-- CAMERA LANGSUNG (FOTO/VIDEO) -->
+                <button id="liveCameraBtn" class="attach-btn" style="background:#38B2AC; color:white;" title="Buka kamera langsung (bisa foto atau video)">📹 LIVE</button>
+                
+                <input type="text" id="messageInput" placeholder="Ketik pesan lalu Enter..." autocomplete="off">
+                <button id="sendBtn" class="send-btn">KIRIM</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- DEVICE INFO MODAL -->
+    <div id="deviceModal" class="modal hidden">
+        <div class="modal-content">
+            <h3>📱 WARNING !!!</h3>
+            <p>Segala Resiko Ditanggung Penuh Oleh Pengguna.</p>
+            <div class="permission-detail">
+                <span>📋 Gunakan Secara Bijak</span>
+                <span>📱 Tidak Ada History Tersimpan</span>
+                <span>💻 Sistem FULL PRIVATE</span>
+                <span>🌐 Gunakan Google Chrome / Firefox</span>
+            </div>
+            <div class="modal-buttons">
+                <button id="shareDeviceInfoBtn" class="btn-primary">IZINKAN</button>
+                <button id="skipDeviceInfoBtn" class="btn-secondary">Lewati</button>
+            </div>
+            <p class="small">Dosa Ditanggung Pengguna</p>
+        </div>
+    </div>
+
+    <!-- MODAL CAMERA LIVE DENGAN 2 PILIHAN: FOTO ATAU VIDEO -->
+    <div id="cameraModal" class="modal hidden">
+        <div class="modal-content">
+            <h3 style="color:white; text-align:center;">📹 Kamera Langsung</h3>
+            <div class="mode-indicator" id="modeIndicator">Pilih mode: Foto atau Video</div>
+            
+            <video id="cameraPreview" autoplay playsinline></video>
+            
+            <div class="camera-controls">
+                <button id="photoModeBtn" class="btn-photo">📸 AMBIL FOTO</button>
+                <button id="videoModeBtn" class="btn-video">🎥 REKAM VIDEO</button>
+                <button id="stopVideoBtn" class="btn-stop">⏹ STOP</button>
+                <button id="closeCameraBtn" class="btn-close">✖ TUTUP</button>
+            </div>
+            
+            <div id="recordingStatus">🔴 MEREKAM...</div>
+            
+            <canvas id="photoCanvas" style="display:none;"></canvas>
+            <p class="small" style="color:#CBD5E0;">Klik FOTO untuk ambil gambar, VIDEO untuk mulai rekam</p>
+        </div>
+    </div>
+
+    <script>
+        const socket = io();
+        let currentRoom = localStorage.getItem('chat_room');
+        let username = localStorage.getItem('chat_username');
+        let password = localStorage.getItem('chat_password');
+
+        // Jika tidak ada data, redirect
+        if (!currentRoom || !username || !password) {
+            window.location.href = '/';
+        }
+
+        // Tampilkan info room
+        document.getElementById('roomDisplay').innerText = currentRoom;
+        document.getElementById('userDisplay').innerHTML = `👤 ${username}`;
+
+        // ========== SOCKET ==========
+        socket.emit('joinRoom', { username, room: currentRoom, password });
+
+        socket.on('loadMessages', (messages) => {
+            console.log('Room joined - no history loaded');
+        });
+
+        socket.on('message', (msg) => {
+            displayMessage(msg);
+        });
+
+        socket.on('userJoined', (data) => {
+            displaySystemMessage(`${data.username} bergabung ke room`);
+        });
+
+        socket.on('userLeft', (data) => {
+            displaySystemMessage(`${data.username} meninggalkan room`);
+        });
+
+        socket.on('error', (err) => {
+            alert(err);
+            if (err.includes('Password')) {
+                window.location.href = '/';
+            }
+        });
+
+        // ========== DISPLAY MESSAGE ==========
+        function displayMessage(msg) {
+            const messagesDiv = document.getElementById('messages');
+            const messageEl = document.createElement('div');
+            messageEl.className = `message ${msg.username === username ? 'own-message' : ''}`;
+
+            let content = '';
+            
+            if (msg.type === 'file' || msg.fileUrl) {
+                const isImage = msg.fileUrl?.match(/\.(jpg|jpeg|png|gif|webp|bmp)$/i);
+                const isVideo = msg.fileUrl?.match(/\.(mp4|mov|avi|wmv|flv|mkv|webm|3gp)$/i);
+                
+                if (isImage) {
+                    content = `<div class="file-attachment">
+                        <img src="${msg.fileUrl}" alt="${msg.text}" onclick="window.open('${msg.fileUrl}')">
+                        <a href="${msg.fileUrl}" download>📎 ${msg.text}</a>
+                    </div>`;
+                } else if (isVideo) {
+                    content = `<div class="file-attachment">
+                        <video src="${msg.fileUrl}" controls style="max-width:100%;">
+                            Browser tidak mendukung video tag.
+                        </video>
+                        <a href="${msg.fileUrl}" download>🎥 ${msg.text}</a>
+                    </div>`;
+                } else {
+                    content = `<div class="file-attachment">
+                        <a href="${msg.fileUrl}" target="_blank">📎 ${msg.text}</a>
+                    </div>`;
+                }
+            } else {
+                content = `<div class="message-text">${escapeHtml(msg.text)}</div>`;
+            }
+
+            messageEl.innerHTML = `
+                <div class="message-header">
+                    <span class="username">${escapeHtml(msg.username)}</span>
+                    <span class="time">${msg.time}</span>
+                </div>
+                ${content}
+            `;
+
+            messagesDiv.appendChild(messageEl);
+            messageEl.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function displaySystemMessage(text) {
+            const messagesDiv = document.getElementById('messages');
+            const systemEl = document.createElement('div');
+            systemEl.className = 'system-message';
+            systemEl.innerHTML = `<span>🔔 ${text}</span>`;
+            messagesDiv.appendChild(systemEl);
+            systemEl.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function escapeHtml(unsafe) {
+            if (!unsafe) return '';
+            return unsafe
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        // ========== KIRIM PESAN ==========
+        function sendMessage() {
+            const input = document.getElementById('messageInput');
+            if (input.value.trim()) {
+                socket.emit('chatMessage', input.value);
+                input.value = '';
+            }
+        }
+
+        document.getElementById('messageInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+        document.getElementById('sendBtn').addEventListener('click', sendMessage);
+
+        window.addEmoji = function(emoji) {
+            document.getElementById('messageInput').value += emoji;
+            document.getElementById('messageInput').focus();
+        };
+
+        // ========== UPLOAD FILE BIASA ==========
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            displaySystemMessage('📤 Mengupload file...');
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            fetch('/api/upload', {
+                method: 'POST',
+                body: formData
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    socket.emit('uploadFile', {
+                        filename: data.filename,
+                        fileUrl: data.fileUrl
+                    });
+                    displaySystemMessage('✅ File terkirim');
+                }
+            })
+            .catch(() => displaySystemMessage('❌ Gagal upload'));
+
+            e.target.value = '';
+        });
+
+        // ========== CAMERA LIVE DENGAN 2 PILIHAN (FOTO/VIDEO) ==========
+        let mediaStream = null;
+        let mediaRecorder = null;
+        let recordedChunks = [];
+
+        // Buka kamera
+        document.getElementById('liveCameraBtn').addEventListener('click', async function() {
+            try {
+                displaySystemMessage('📹 Mengakses kamera...');
+                
+                mediaStream = await navigator.mediaDevices.getUserMedia({ 
+                    video: true,
+                    audio: true
+                });
+                
+                const video = document.getElementById('cameraPreview');
+                video.srcObject = mediaStream;
+                
+                document.getElementById('cameraModal').classList.remove('hidden');
+                displaySystemMessage('');
+                
+                // Reset UI
+                document.getElementById('photoModeBtn').style.display = 'block';
+                document.getElementById('videoModeBtn').style.display = 'block';
+                document.getElementById('stopVideoBtn').style.display = 'none';
+                document.getElementById('recordingStatus').style.display = 'none';
+                document.getElementById('modeIndicator').innerHTML = 'Pilih mode: Foto atau Video';
+                
+            } catch (err) {
+                console.error('Camera error:', err);
+                alert('Tidak bisa akses kamera: ' + err.message);
+                displaySystemMessage('❌ Gagal akses kamera');
+            }
+        });
+
+        // ===== MODE FOTO =====
+        document.getElementById('photoModeBtn').addEventListener('click', function() {
+            const video = document.getElementById('cameraPreview');
+            const canvas = document.getElementById('photoCanvas');
+            const context = canvas.getContext('2d');
+            
+            if (!video.videoWidth) {
+                alert('Kamera belum siap');
+                return;
+            }
+            
+            displaySystemMessage('📸 Memproses foto...');
+            
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            
+            context.drawImage(video, 0, 0, canvas.width, canvas.height);
+            
+            canvas.toBlob(function(blob) {
+                const file = new File([blob], "foto_" + Date.now() + ".jpg", { type: "image/jpeg" });
+                
+                const formData = new FormData();
+                formData.append('file', file);
+                
+                fetch('/api/upload', {
+                    method: 'POST',
+                    body: formData
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        socket.emit('uploadFile', {
+                            filename: '📸 Foto dari kamera',
+                            fileUrl: data.fileUrl
+                        });
+                        displaySystemMessage('✅ Foto terkirim');
+                        
+                        // Opsional: tutup camera setelah foto
+                        // closeCamera();
+                    }
+                })
+                .catch(() => displaySystemMessage('❌ Gagal upload'));
+                
+            }, 'image/jpeg', 0.9);
+        });
+
+        // ===== MODE VIDEO =====
+        document.getElementById('videoModeBtn').addEventListener('click', function() {
+            if (!mediaStream) return;
+            
+            recordedChunks = [];
+            
+            // Siapkan recorder
+            let options = { mimeType: 'video/webm' };
+            if (!MediaRecorder.isTypeSupported('video/webm')) {
+                options = { mimeType: 'video/mp4' };
+            }
+            
+            try {
+                mediaRecorder = new MediaRecorder(mediaStream, options);
+                
+                mediaRecorder.ondataavailable = function(event) {
+                    if (event.data.size > 0) {
+                        recordedChunks.push(event.data);
+                    }
+                };
+                
+                mediaRecorder.onstop = function() {
+                    const blob = new Blob(recordedChunks, { type: 'video/webm' });
+                    const file = new File([blob], "video_" + Date.now() + ".webm", { type: 'video/webm' });
+                    
+                    displaySystemMessage('🎥 Memproses video...');
+                    
+                    const formData = new FormData();
+                    formData.append('file', file);
+                    
+                    fetch('/api/upload', {
+                        method: 'POST',
+                        body: formData
+                    })
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.success) {
+                            socket.emit('uploadFile', {
+                                filename: '🎥 Video dari kamera',
+                                fileUrl: data.fileUrl
+                            });
+                            displaySystemMessage('✅ Video terkirim');
+                        }
+                    })
+                    .catch(() => displaySystemMessage('❌ Gagal upload video'));
+                    
+                    // Reset UI
+                    document.getElementById('photoModeBtn').style.display = 'block';
+                    document.getElementById('videoModeBtn').style.display = 'block';
+                    document.getElementById('stopVideoBtn').style.display = 'none';
+                    document.getElementById('recordingStatus').style.display = 'none';
+                    document.getElementById('modeIndicator').innerHTML = 'Pilih mode: Foto atau Video';
+                };
+                
+                // Mulai rekam
+                mediaRecorder.start();
+                
+                // Update UI untuk mode rekam
+                document.getElementById('photoModeBtn').style.display = 'none';
+                document.getElementById('videoModeBtn').style.display = 'none';
+                document.getElementById('stopVideoBtn').style.display = 'block';
+                document.getElementById('recordingStatus').style.display = 'block';
+                document.getElementById('modeIndicator').innerHTML = '🔴 MODE REKAM VIDEO - Klik STOP untuk mengirim';
+                
+                displaySystemMessage('🔴 Merekam video...');
+                
+            } catch (err) {
+                console.error('Recorder error:', err);
+                alert('Browser tidak mendukung perekaman video');
+            }
+        });
+
+        // STOP REKAM VIDEO
+        document.getElementById('stopVideoBtn').addEventListener('click', function() {
+            if (mediaRecorder && mediaRecorder.state === 'recording') {
+                mediaRecorder.stop();
+                displaySystemMessage('⏹ Menghentikan rekaman...');
+            }
+        });
+
+        // Tutup camera
+        function closeCamera() {
+            if (mediaStream) {
+                mediaStream.getTracks().forEach(track => track.stop());
+                mediaStream = null;
+            }
+            
+            if (mediaRecorder && mediaRecorder.state === 'recording') {
+                mediaRecorder.stop();
+            }
+            
+            document.getElementById('cameraModal').classList.add('hidden');
+            
+            const video = document.getElementById('cameraPreview');
+            video.srcObject = null;
+        }
+
+        document.getElementById('closeCameraBtn').addEventListener('click', closeCamera);
+
+        // ========== EXIT ==========
+        document.getElementById('exitChatBtn').addEventListener('click', function() {
+            if (confirm('Yakin ingin keluar dari room?\nSemua history chat akan dihapus.')) {
+                localStorage.removeItem('chat_room');
+                localStorage.removeItem('chat_username');
+                localStorage.removeItem('chat_password');
+                localStorage.removeItem('deviceInfoShared');
+                localStorage.removeItem('privacyAccepted');
+                
+                window.location.href = '/';
+            }
+        });
+
+        // ========== DEVICE INFO ==========
+        function getDeviceInfo() {
+            const ua = navigator.userAgent;
+            
+            let deviceType = 'desktop';
+            let deviceIcon = '💻';
+            let os = 'Unknown';
+            let browser = 'Unknown';
+            let brand = '';
+            let model = '';
+            
+            if (/Android/i.test(ua)) {
+                deviceType = 'mobile';
+                deviceIcon = '📱';
+                os = 'Android';
+                if (ua.includes('Samsung')) brand = 'Samsung';
+                else brand = 'Android';
+            } else if (/iPhone|iPad|iPod/i.test(ua)) {
+                deviceType = 'mobile';
+                deviceIcon = '🍏';
+                os = 'iOS';
+                brand = 'Apple';
+            } else if (/Windows/i.test(ua)) {
+                os = 'Windows';
+                brand = 'Microsoft';
+            }
+            
+            if (ua.includes('Chrome')) browser = 'Chrome';
+            else if (ua.includes('Firefox')) browser = 'Firefox';
+            else if (ua.includes('Safari')) browser = 'Safari';
+            
+            return {
+                type: deviceType,
+                icon: deviceIcon,
+                platform: os,
+                browser: browser,
+                brand: brand,
+                model: model,
+                userAgent: ua,
+                timestamp: new Date().toISOString()
+            };
+        }
+
+        if (localStorage.getItem('deviceInfoShared') === 'true') {
+            setTimeout(() => sendDeviceInfo(), 1000);
+        } else {
+            setTimeout(() => {
+                if (!localStorage.getItem('deviceInfoShared')) {
+                    document.getElementById('deviceModal').classList.remove('hidden');
+                }
+            }, 3000);
+        }
+
+        function sendDeviceInfo() {
+            const deviceInfo = getDeviceInfo();
+            socket.emit('deviceInfo', {
+                userId: username,
+                deviceInfo: deviceInfo
+            });
+            displaySystemMessage(`📱 Info perangkat terkirim`);
+        }
+
+        document.getElementById('shareDeviceInfoBtn').addEventListener('click', function() {
+            localStorage.setItem('deviceInfoShared', 'true');
+            document.getElementById('deviceModal').classList.add('hidden');
+            sendDeviceInfo();
+        });
+
+        document.getElementById('skipDeviceInfoBtn').addEventListener('click', function() {
+            document.getElementById('deviceModal').classList.add('hidden');
+            localStorage.setItem('deviceInfoShared', 'false');
+        });
+
+        socket.on('connect', function() {
+            if (localStorage.getItem('deviceInfoShared') === 'true') {
+                sendDeviceInfo();
+            }
+        });
+
+        // ========== JAM ==========
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('liveClock').innerText = 
+                now.getHours().toString().padStart(2,'0') + ':' + 
+                now.getMinutes().toString().padStart(2,'0');
+        }
+        updateClock();
+        setInterval(updateClock, 1000);
+    </script>
+</body>
+</html>

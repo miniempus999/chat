@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - Private Chat Monitor</title>
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(145deg, #0f172a 0%, #1e293b 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .admin-container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* LOGIN PANEL */
+        .admin-login {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 80vh;
+        }
+
+        .login-box {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 48px;
+            border-radius: 32px;
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.3);
+            width: 400px;
+            text-align: center;
+            animation: slideUp 0.5s ease;
+        }
+
+        .login-box h2 {
+            font-size: 28px;
+            margin-bottom: 12px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .login-box p {
+            color: #64748b;
+            margin-bottom: 24px;
+        }
+
+        .input-field {
+            width: 100%;
+            padding: 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 16px;
+            font-size: 15px;
+            margin-bottom: 20px;
+            transition: all 0.3s;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 16px 32px;
+            border-radius: 16px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: all 0.3s;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .hint {
+            color: #94a3b8;
+            font-size: 13px;
+            margin-top: 16px;
+        }
+
+        /* DASHBOARD */
+        .admin-dashboard {
+            animation: fadeIn 0.5s ease;
+        }
+
+        .dashboard-header {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 24px 32px;
+            border-radius: 24px;
+            margin-bottom: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .dashboard-header h1 {
+            color: white;
+            font-size: 28px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .status-badge {
+            background: #10b981;
+            color: white;
+            padding: 6px 16px;
+            border-radius: 40px;
+            font-size: 13px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .status-badge::before {
+            content: "";
+            width: 8px;
+            height: 8px;
+            background: white;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        /* GRID LAYOUT */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 24px;
+        }
+
+        .dashboard-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 24px;
+            padding: 24px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            transition: transform 0.2s;
+        }
+
+        .dashboard-card:hover {
+            transform: translateY(-4px);
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .card-header h3 {
+            font-size: 18px;
+            color: #1e293b;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .badge {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 40px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        /* ROOM LIST */
+        .room-list {
+            max-height: 300px;
+            overflow-y: auto;
+            padding-right: 8px;
+        }
+
+        .room-item {
+            background: white;
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid #e2e8f0;
+            transition: all 0.2s;
+        }
+
+        .room-item:hover {
+            border-color: #667eea;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.1);
+        }
+
+        .room-info h4 {
+            color: #1e293b;
+            margin-bottom: 4px;
+        }
+
+        .room-stats {
+            display: flex;
+            gap: 16px;
+            color: #64748b;
+            font-size: 13px;
+        }
+
+        .btn-small {
+            background: #f1f5f9;
+            color: #1e293b;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 40px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-small:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        /* CHAT MONITOR */
+        .room-selector {
+            padding: 10px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 40px;
+            font-size: 14px;
+            min-width: 200px;
+        }
+
+        .chat-monitor {
+            background: #f8fafc;
+            border-radius: 16px;
+            padding: 16px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .monitor-message {
+            padding: 8px 12px;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 13px;
+        }
+
+        .monitor-message.live {
+            background: #e0f2fe;
+            border-radius: 8px;
+            animation: highlight 1s ease;
+        }
+
+        .msg-user {
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .msg-time {
+            color: #94a3b8;
+            font-size: 11px;
+            margin-left: 8px;
+        }
+
+        .msg-text {
+            word-break: break-word;
+        }
+
+        /* DEVICE INFO SECTION */
+        .device-manager {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 24px;
+        }
+
+        .device-list {
+            background: #f8fafc;
+            border-radius: 16px;
+            padding: 16px;
+        }
+
+        .device-list h4 {
+            color: #1e293b;
+            margin-bottom: 16px;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .device-list-items {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .device-item {
+            background: white;
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.2s;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        }
+
+        .device-item:hover {
+            border-color: #667eea;
+            transform: translateX(4px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.15);
+        }
+
+        .device-item.active {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-color: white;
+        }
+
+        .device-item.active .device-name,
+        .device-item.active .device-platform,
+        .device-item.active .device-time {
+            color: white;
+        }
+
+        .device-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .device-name {
+            font-weight: 700;
+            color: #1e293b;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .device-badge {
+            font-size: 10px;
+            font-weight: 600;
+            padding: 4px 8px;
+            border-radius: 40px;
+            color: white;
+        }
+
+        .badge-android { background: #9F7AEA; }
+        .badge-ios { background: #10b981; }
+        .badge-desktop { background: #64748b; }
+
+        .device-platform {
+            font-size: 12px;
+            color: #64748b;
+            margin-bottom: 4px;
+        }
+
+        .device-time {
+            font-size: 10px;
+            color: #94a3b8;
+        }
+
+        /* DEVICE DETAIL */
+        .device-detail {
+            background: #f8fafc;
+            border-radius: 16px;
+            padding: 16px;
+        }
+
+        .device-detail h4 {
+            color: #1e293b;
+            margin-bottom: 16px;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .detail-content {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .info-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .info-table td {
+            padding: 12px 8px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .info-table td:first-child {
+            color: #64748b;
+            width: 120px;
+        }
+
+        .info-table td:last-child {
+            color: #1e293b;
+            font-weight: 500;
+        }
+
+        .user-agent-box {
+            margin-top: 20px;
+            padding: 12px;
+            background: #f1f5f9;
+            border-radius: 8px;
+            font-size: 11px;
+            word-break: break-all;
+            color: #334155;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #94a3b8;
+        }
+
+        .empty-state svg {
+            width: 60px;
+            height: 60px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #667eea;
+            font-weight: 500;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.1); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        @keyframes highlight {
+            0% { background: #fef9c3; }
+            100% { background: #e0f2fe; }
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body>
+    <div class="admin-container">
+        <!-- LOGIN ADMIN -->
+        <div id="adminLoginPanel" class="admin-login">
+            <div class="login-box">
+                <h2>🔐 Admin Access</h2>
+                <p>Masukkan password admin</p>
+                <input type="password" id="adminPassword" placeholder="Password" class="input-field">
+                <button id="adminLoginBtn" class="btn-primary">LOGIN</button>
+                <p class="hint">* default: admin123</p>
+            </div>
+        </div>
+
+        <!-- DASHBOARD ADMIN -->
+        <div id="adminDashboard" class="admin-dashboard hidden">
+            <div class="dashboard-header">
+                <h1>👁️ Admin Dashboard</h1>
+                <span id="adminStatus" class="status-badge">Online</span>
+            </div>
+
+            <div class="dashboard-grid">
+                <!-- PANEL ROOM MONITOR -->
+                <div class="dashboard-card">
+                    <div class="card-header">
+                        <h3>📋 Active Rooms</h3>
+                        <span id="roomCount" class="badge">0</span>
+                    </div>
+                    <div id="roomListContainer" class="room-list">
+                        <div class="loading">Loading rooms...</div>
+                    </div>
+                </div>
+
+                <!-- PANEL CHAT MONITOR -->
+                <div class="dashboard-card">
+                    <div class="card-header">
+                        <h3>💬 Live Chat Monitor</h3>
+                        <select id="roomSelector" class="room-selector">
+                            <option value="">-- Pilih Room --</option>
+                        </select>
+                    </div>
+                    <div id="chatMonitorContainer" class="chat-monitor">
+                        <div class="empty-state">
+                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                            </svg>
+                            <p>Pilih room untuk melihat percakapan</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PANEL DEVICE INFO -->
+                <div class="dashboard-card full-width">
+                    <div class="card-header">
+                        <h3>📱 Connected Devices</h3>
+                        <span id="deviceCount" class="badge">0 Devices</span>
+                    </div>
+                    
+                    <div class="device-manager">
+                        <div class="device-list">
+                            <h4>📋 Daftar Perangkat</h4>
+                            <div id="deviceListContainer" class="device-list-items">
+                                <div class="loading">Menunggu koneksi device...</div>
+                            </div>
+                        </div>
+                        
+                        <div class="device-detail">
+                            <h4>🔍 Detail Perangkat</h4>
+                            <div id="deviceDetailContent" class="detail-content">
+                                <div class="empty-state">
+                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9h3m10-3h3M5 15h3m10-3h3M5 5h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2z" />
+                                    </svg>
+                                    <p>Pilih perangkat untuk lihat detail</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const socket = io();
+        let currentAdminRoom = null;
+        let devices = {};
+
+        // ========== ADMIN LOGIN ==========
+        document.getElementById('adminLoginBtn').addEventListener('click', function() {
+            const password = document.getElementById('adminPassword').value;
+            socket.emit('adminLogin', password);
+        });
+
+        document.getElementById('adminPassword').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                document.getElementById('adminLoginBtn').click();
+            }
+        });
+
+        // ========== SOCKET EVENTS ==========
+        socket.on('adminAuthorized', function() {
+            document.getElementById('adminLoginPanel').classList.add('hidden');
+            document.getElementById('adminDashboard').classList.remove('hidden');
+            
+            // Request daftar devices via REST
+            fetch('/api/admin/devices')
+                .then(res => res.json())
+                .then(data => {
+                    devices = data;
+                    updateDeviceList();
+                });
+        });
+
+        socket.on('adminRoomsList', function(rooms) {
+            document.getElementById('roomCount').innerText = rooms.length;
+            
+            const roomListEl = document.getElementById('roomListContainer');
+            roomListEl.innerHTML = '';
+            
+            if (rooms.length === 0) {
+                roomListEl.innerHTML = '<div class="empty-state">Tidak ada room aktif</div>';
+            } else {
+                rooms.forEach(room => {
+                    const roomEl = document.createElement('div');
+                    roomEl.className = 'room-item';
+                    roomEl.innerHTML = `
+                        <div class="room-info">
+                            <h4>${room.name}</h4>
+                            <div class="room-stats">
+                                <span>👥 ${room.userCount} user</span>
+                                <span>💬 ${room.messageCount} pesan</span>
+                            </div>
+                        </div>
+                        <button onclick="monitorRoom('${room.name}')" class="btn-small">Monitor</button>
+                    `;
+                    roomListEl.appendChild(roomEl);
+                });
+            }
+
+            // Room selector
+            const selector = document.getElementById('roomSelector');
+            selector.innerHTML = '<option value="">-- Pilih Room --</option>';
+            rooms.forEach(room => {
+                const option = document.createElement('option');
+                option.value = room.name;
+                option.textContent = `${room.name} (${room.userCount} user)`;
+                selector.appendChild(option);
+            });
+        });
+
+        socket.on('adminRoomMessages', function(data) {
+            const container = document.getElementById('chatMonitorContainer');
+            container.innerHTML = `<div style="padding:8px; background:#f1f5f9; border-radius:8px; margin-bottom:12px;">
+                <strong>Room: ${data.room}</strong> • 👥 ${data.users.length} user
+            </div>`;
+            
+            if (data.messages.length === 0) {
+                container.innerHTML += '<div class="empty-state">Belum ada pesan</div>';
+            } else {
+                data.messages.slice(-50).forEach(msg => {
+                    const msgEl = document.createElement('div');
+                    msgEl.className = 'monitor-message';
+                    
+                    let displayText = msg.text || '';
+                    let icon = '';
+                    
+                    if (msg.type === 'file') {
+                        icon = '📎 ';
+                    }
+                    
+                    msgEl.innerHTML = `
+                        <span class="msg-user">${escapeHtml(msg.username)}</span>
+                        <span class="msg-time">[${msg.time}]</span>
+                        <span class="msg-text">: ${icon}${escapeHtml(displayText)}</span>
+                        ${msg.fileUrl ? `<br><small><a href="${msg.fileUrl}" target="_blank" style="color:#667eea; margin-left:20px;">🔗 Lihat file</a></small>` : ''}
+                    `;
+                    container.appendChild(msgEl);
+                });
+            }
+        });
+
+        socket.on('adminMonitorMessage', function({room, message}) {
+            if (currentAdminRoom === room) {
+                const container = document.getElementById('chatMonitorContainer');
+                const msgEl = document.createElement('div');
+                msgEl.className = 'monitor-message live';
+                
+                let displayText = message.text || '';
+                let icon = '';
+                
+                if (message.type === 'file') {
+                    icon = '📎 ';
+                }
+                
+                msgEl.innerHTML = `
+                    <span class="msg-user">${escapeHtml(message.username)}</span>
+                    <span class="msg-time">[${message.time}]</span>
+                    <span class="msg-text">: ${icon}${escapeHtml(displayText)}</span>
+                    ${message.fileUrl ? `<br><small><a href="${message.fileUrl}" target="_blank" style="color:#667eea; margin-left:20px;">🔗 Lihat file</a></small>` : ''}
+                `;
+                container.appendChild(msgEl);
+                msgEl.scrollIntoView({ behavior: 'smooth' });
+            }
+        });
+
+        // ========== DEVICE INFO HANDLER ==========
+        socket.on('deviceInfoUpdate', function({userId, deviceInfo}) {
+            devices[userId] = deviceInfo;
+            updateDeviceList();
+        });
+
+        function updateDeviceList() {
+            const deviceListEl = document.getElementById('deviceListContainer');
+            const count = Object.keys(devices).length;
+            document.getElementById('deviceCount').innerText = count + ' Devices';
+            
+            if (count === 0) {
+                deviceListEl.innerHTML = '<div class="empty-state">Belum ada device terhubung</div>';
+                return;
+            }
+            
+            let html = '';
+            Object.entries(devices).forEach(([userId, info]) => {
+                const lastSeen = info.timestamp ? new Date(info.timestamp).toLocaleTimeString('id-ID') : 'Baru';
+                
+                let badgeClass = 'badge-desktop';
+                let badgeText = info.platform || 'Unknown';
+                
+                if (info.type === 'mobile') {
+                    if (info.platform === 'Android') badgeClass = 'badge-android';
+                    else if (info.platform === 'iOS') badgeClass = 'badge-ios';
+                }
+                
+                html += `
+                    <div class="device-item" onclick="showDeviceDetail('${userId}')">
+                        <div class="device-header">
+                            <span class="device-name">
+                                ${info.icon || '📱'} ${userId}
+                            </span>
+                            <span class="device-badge ${badgeClass}">${badgeText}</span>
+                        </div>
+                        <div class="device-platform">
+                            ${info.brand || ''} ${info.model || ''}
+                        </div>
+                        <div class="device-time">
+                            Terakhir: ${lastSeen}
+                        </div>
+                    </div>
+                `;
+            });
+            
+            deviceListEl.innerHTML = html;
+        }
+
+        window.showDeviceDetail = function(userId) {
+            const info = devices[userId];
+            if (!info) return;
+            
+            const detailEl = document.getElementById('deviceDetailContent');
+            detailEl.innerHTML = `
+                <h3 style="margin-bottom:16px;">${info.icon} ${userId}</h3>
+                
+                <table class="info-table">
+                    <tr><td>Tipe Device</td><td>: ${info.type || 'Unknown'}</td></tr>
+                    <tr><td>Platform</td><td>: ${info.platform || 'Unknown'}</td></tr>
+                    <tr><td>Merk</td><td>: ${info.brand || 'Unknown'}</td></tr>
+                    <tr><td>Model</td><td>: ${info.model || 'Unknown'}</td></tr>
+                    <tr><td>Browser</td><td>: ${info.browser || 'Unknown'}</td></tr>
+                    <tr><td>Screen</td><td>: ${info.screen || 'Unknown'}</td></tr>
+                    <tr><td>Version</td><td>: ${info.version || 'Unknown'}</td></tr>
+                    <tr><td>Waktu</td><td>: ${new Date(info.timestamp).toLocaleString('id-ID')}</td></tr>
+                </table>
+                
+                <div class="user-agent-box">
+                    <strong>User Agent:</strong><br>
+                    ${info.userAgent || 'Unknown'}
+                </div>
+            `;
+        };
+
+        window.monitorRoom = function(roomName) {
+            currentAdminRoom = roomName;
+            socket.emit('adminMonitorRoom', roomName);
+            document.getElementById('roomSelector').value = roomName;
+        };
+
+        document.getElementById('roomSelector').addEventListener('change', function(e) {
+            if (e.target.value) {
+                monitorRoom(e.target.value);
+            }
+        });
+
+        function escapeHtml(unsafe) {
+            if (!unsafe) return '';
+            return String(unsafe)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+    </script>
+</body>
+</html>

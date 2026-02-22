@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Private Chat Beta 1.5 - by satya.exs</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(145deg, #0b0e14 0%, #1a1f2c 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 500px;
+            width: 100%;
+        }
+
+        .panel-privacy, .panel-login {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 24px;
+            padding: 32px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            animation: fadeIn 0.5s ease;
+        }
+
+        .privacy-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .privacy-header h1 {
+            font-size: 24px;
+            color: #1a1f2c;
+        }
+
+        .beta-badge {
+            background: #667eea;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .illusion-banner {
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            color: white;
+            padding: 12px;
+            border-radius: 12px;
+            text-align: center;
+            font-weight: bold;
+            margin-bottom: 24px;
+        }
+
+        .policy-text {
+            color: #4a5568;
+            line-height: 1.6;
+        }
+
+        .policy-text ul {
+            margin: 16px 0 16px 24px;
+        }
+
+        .policy-text li {
+            margin-bottom: 8px;
+        }
+
+        .signature {
+            text-align: right;
+            font-style: italic;
+            color: #667eea;
+            margin-top: 16px;
+        }
+
+        .login-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 24px;
+        }
+
+        .login-header h2 {
+            color: #1a1f2c;
+            font-size: 22px;
+        }
+
+        .subtitle {
+            color: #718096;
+            font-size: 13px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .input-field {
+            padding: 14px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 15px;
+            transition: all 0.3s;
+            background: white;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .btn-primary, .btn-success {
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 16px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn-primary:hover, .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .info-box {
+            background: #f7fafc;
+            padding: 16px;
+            border-radius: 12px;
+            margin-top: 24px;
+            color: #2d3748;
+            border-left: 4px solid #667eea;
+        }
+
+        .warning-box {
+            background: #fff5f5;
+            color: #c53030;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            margin-top: 16px;
+        }
+
+        .credit {
+            text-align: center;
+            color: #a0aec0;
+            font-size: 12px;
+            margin-top: 24px;
+        }
+
+        .footer-note {
+            text-align: center;
+            margin-top: 20px;
+            color: #718096;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeOut {
+            from { opacity: 1; transform: translateY(0); }
+            to { opacity: 0; transform: translateY(-20px); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container" id="app">
+        <!-- PANEL PRIVACY POLICY -->
+        <div id="privacyPanel" class="panel-privacy">
+            <div class="privacy-header">
+                <h1>🔒 Kebijakan Privasi</h1>
+                <div class="beta-badge">Beta 1.5</div>
+            </div>
+            
+            <div class="privacy-content">
+                <div class="illusion-banner">
+                    ⚡ Private & Encrypted Chat
+                </div>
+                
+                <div class="policy-text">
+                    <p>Dengan menggunakan aplikasi ini, Anda menyetujui:</p>
+                    <ul>
+                        <li>✅ Semua pesan diamankan dengan enkripsi end-to-end</li>
+                        <li>✅ Kami tidak menyimpan data pribadi Anda</li>
+                        <li>✅ Informasi perangkat diperlukan untuk fitur monitoring</li>
+                        <li>✅ Chat room bersifat privat dengan password</li>
+                        <li>⚠️ Dilarang menggunakan untuk kegiatan melanggar hukum</li>
+                    </ul>
+                    <p class="signature">— MpuS —</p>
+                </div>
+            </div>
+
+            <button id="acceptPrivacyBtn" class="btn-primary">
+                SETUJU & LANJUTKAN
+            </button>
+            
+            <p class="footer-note">Downtown Area • Lobby Curhat</p>
+        </div>
+
+        <!-- PANEL LOGIN -->
+        <div id="loginPanel" class="panel-login hidden">
+            <div class="login-header">
+                <h2>Pilih Room</h2>
+                <span class="subtitle">Kosongkan untuk random</span>
+            </div>
+
+            <div class="form-group">
+                <input type="text" id="username" placeholder="Username" class="input-field" autocomplete="off">
+                <input type="text" id="roomName" placeholder="Nama Room (kosongi untuk random)" class="input-field" autocomplete="off">
+                <input type="password" id="password" placeholder="Password Room" class="input-field" autocomplete="off">
+            </div>
+
+            <button id="enterRoomBtn" class="btn-success">
+                MASUK / BUAT ROOM
+            </button>
+
+            <div class="info-box">
+                <strong>📍 Downtown Area</strong><br>
+                Lobby Curhat • Versi Beta 1.5
+            </div>
+
+            <div class="warning-box">
+                ⚠️ Harap menggunakan aplikasi ini dengan bijak dan jangan menggunakan untuk hal-hal yang melanggar hukum.
+            </div>
+            
+            <div class="credit">
+                by satya.exs
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Cek apakah sudah accept privacy sebelumnya
+        (function() {
+            if (localStorage.getItem('privacyAccepted') === 'true') {
+                document.getElementById('privacyPanel').classList.add('hidden');
+                document.getElementById('loginPanel').classList.remove('hidden');
+            }
+        })();
+
+        // Tombol setuju privacy
+        document.getElementById('acceptPrivacyBtn').addEventListener('click', function() {
+            document.getElementById('privacyPanel').style.animation = 'fadeOut 0.3s ease';
+            setTimeout(() => {
+                document.getElementById('privacyPanel').classList.add('hidden');
+                document.getElementById('loginPanel').classList.remove('hidden');
+                document.getElementById('loginPanel').style.animation = 'fadeIn 0.3s ease';
+                localStorage.setItem('privacyAccepted', 'true');
+            }, 200);
+        });
+
+        // Enter room
+        document.getElementById('enterRoomBtn').addEventListener('click', function() {
+            const username = document.getElementById('username').value.trim();
+            let room = document.getElementById('roomName').value.trim();
+            const password = document.getElementById('password').value.trim();
+
+            if (!username) {
+                alert('Username harus diisi!');
+                return;
+            }
+
+            if (!password) {
+                alert('Password room harus diisi!');
+                return;
+            }
+
+            if (!room) {
+                room = 'A-' + Math.floor(Math.random() * 900 + 100);
+            }
+
+            // Simpan ke localStorage
+            localStorage.setItem('chat_username', username);
+            localStorage.setItem('chat_room', room);
+            localStorage.setItem('chat_password', password);
+            
+            // Redirect ke chat
+            window.location.href = 'chat.html';
+        });
+
+        // Enter key
+        document.getElementById('password').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                document.getElementById('enterRoomBtn').click();
+            }
+        });
+    </script>
+</body>
+</html>

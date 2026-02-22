@@ -1,0 +1,19 @@
+{
+  "name": "private-chat-lab",
+  "version": "1.5.0",
+  "description": "Private Chat System with Admin Monitor and File Manager",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js"
+  },
+  "author": "satya.exs",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.22.1",
+    "fs-extra": "^11.3.3",
+    "multer": "^1.4.5-lts.1",
+    "path": "^0.12.7",
+    "socket.io": "^4.8.3"
+  }
+}
